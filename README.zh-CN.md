@@ -43,6 +43,30 @@
 页面里的配对码由 Host 注入到已登录页面，token 不会进入网页。在手机上打开
 同一个页面也能看说明，但读码/换码仍建议在 Mac 端操作。
 
+## 长期免配对（推荐）
+
+每台手机只需要配对一次。配对成功后插件会种一个签名的 HttpOnly
+`dshm_trust` cookie（180 天，滑动续期），并在 `~/.dsh/mobile-trust.json`
+（0600）中记住这台设备。
+
+1. 手机主屏幕不要加主页，改加这个地址：
+   `https://<你的机器>.<你的 tailnet>.ts.net/__dshm/auto`
+2. 以后打开它：
+   - 有有效信任 cookie → 插件向 DSH 取当前进程的 token，再走官方
+     `/?token=…` 登录，所以 DSH 重启、端口变化都不用重新配对；
+   - 没有/过期 → 跳转到 `/__dshm/pair` 正常配对一次。
+3. 在「手机远程」面板里撤销单台/全部设备，或用命令：
+
+   ```bash
+   node scripts/trust.mjs                 # 列出已信任设备
+   node scripts/trust.mjs --revoke <id>   # 撤销一台手机
+   node scripts/trust.mjs --revoke-all    # 撤销全部
+   ```
+
+安全提醒：信任 cookie 是一份长期、主人级权限的凭据（只在 tailnet 内有效）。
+手机丢失时请撤销设备；cookie 里不含 DSH launch token，官方认证每次仍会执行。
+从 0.3.x 升级后重启一次 DSH 即可，原来的配对照常可用。
+
 ## 它是怎么工作的
 
 ```
@@ -66,6 +90,7 @@ Mac 上的 tailscaled（tailscale serve --https=443 → 127.0.0.1:<DSH 端口>�
 
 - 手机/平板皮肤，作用域只有 `html.dshm-mobile` —— 桌面端完全不受影响，大屏平板保留官方布局；
 - **左侧新增「手机远程」页面**：安装并重启一次后，点开就能看到当前配对码，可复制、一键换新、打开配对页，不用再开终端。
+- **长期免配对**：配对一次后记住这台手机（180 天滑动有效期）。把 `/__dshm/auto` 加到主屏幕，以后打开自动登录，DSH 重启也不用再配对；面板里或 `scripts/trust.mjs` 可撤销设备。
 - `#dshm-off` / `#dshm-on` 一键开关皮肤（localStorage 记住选择），方便对比和排障；
 - 6 位码配对页；token 只在 Mac 本地交换，不显示在 UI 里；
 - `scripts/pairing.mjs`：命令行查看（`--refresh` 立即换新）当前配对码。
@@ -105,7 +130,7 @@ node ~/.dsh/profiles/desktop/node_modules/dsh-mobile-remote/scripts/setup-profil
 ### 从 Release 安装包安装
 
 ```bash
-"$DSH" plugin --profile desktop add -w file:/path/to/dsh-mobile-remote-0.3.1.tgz
+"$DSH" plugin --profile desktop add -w file:/path/to/dsh-mobile-remote-0.4.0.tgz
 ```
 
 然后重启一次 DSH Desktop，在手机上：

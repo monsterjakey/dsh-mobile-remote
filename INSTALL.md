@@ -131,3 +131,7 @@ same tailnet; nothing is exposed to the public internet.
 ## Pairing code expired
 
 Use `scripts/pairing.mjs` to print or rotate the code (`--refresh`); in 0.2.3+ expired/used codes rotate automatically when `/__dshm/pair` is opened. Start the Tailscale app first if the phone cannot connect.
+
+## Long-term auto-login
+
+After pairing once, add `https://<this-mac>.<tailnet>.ts.net/__dshm/auto` to the phone home screen. The plugin keeps a 180-day sliding trusted-device cookie and auto-signs-in across DSH restarts. Revoke devices in the Mobile remote panel or with `node scripts/trust.mjs --revoke-all`.

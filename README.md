@@ -49,6 +49,32 @@ The code shown here is injected into the authenticated page by the Host; the
 launch token never enters the page. On a phone (tailnet page) the same panel
 still opens, but code reading/refreshing is a Mac-side action.
 
+## Long-term auto-login
+
+Pairing is only needed once per phone. After a successful pairing the plugin
+sets a signed, HttpOnly `dshm_trust` cookie (180 days, sliding) and remembers
+the device in `~/.dsh/mobile-trust.json` (mode 0600).
+
+1. Add this URL to the iPhone/iPad home screen instead of the plain home page:
+   `https://<this-mac>.<tailnet>.ts.net/__dshm/auto`
+2. Opening it later:
+   - valid trust cookie → the plugin asks DSH for the current process token and
+     redirects through the official `/?token=…` login, so DSH restarts and port
+     changes do not require pairing again;
+   - no/expired trust cookie → redirects to `/__dshm/pair` for a normal pairing.
+3. Manage devices in the **Mobile remote** panel (revoke one / revoke all), or:
+
+   ```bash
+   node scripts/trust.mjs                 # list trusted devices
+   node scripts/trust.mjs --revoke <id>   # revoke one phone
+   node scripts/trust.mjs --revoke-all    # revoke every trusted phone
+   ```
+
+Security: the trust cookie is a long-lived owner-level credential (it only
+works inside the tailnet). Revoke a lost phone; the DSH launch token is never
+put in the cookie, and the official authentication still runs on every login.
+Upgrading from 0.3.x: restart DSH once; existing pairing still works.
+
 ## How it works
 
 ```
@@ -72,6 +98,7 @@ The phone never receives a copy of your data and never talks to a third-party re
 
 - Phone/tablet skin scoped to `html.dshm-mobile` — desktop UI unaffected; large tablet layouts keep the official layout.
 - **Left sidebar page**: after restart, open **Mobile remote** to see the current pairing code, copy it, rotate it with one click, or open the pairing page — no terminal needed.
+- **Long-term auto-login**: one pairing remembers the phone with a 180-day sliding cookie. Add `/__dshm/auto` to the home screen and it signs in automatically, even after DSH restarts; revoke devices in the panel or with `scripts/trust.mjs`.
 - `#dshm-off` / `#dshm-on` switch for A/B testing (persisted in localStorage).
 - Pairing page with short code; the launch token stays on the Mac.
 - `scripts/pairing.mjs`: print (`--refresh` to rotate) the current pairing code from the command line.
@@ -113,7 +140,7 @@ node ~/.dsh/profiles/desktop/node_modules/dsh-mobile-remote/scripts/setup-profil
 ### From the release tarball
 
 ```bash
-"$DSH" plugin --profile desktop add -w file:/path/to/dsh-mobile-remote-0.3.1.tgz
+"$DSH" plugin --profile desktop add -w file:/path/to/dsh-mobile-remote-0.4.0.tgz
 ```
 
 Then restart DSH Desktop once, and on the phone:

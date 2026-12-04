@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+- **Long-term auto-login**: a successful pairing now remembers the phone with a
+  signed, HttpOnly `dshm_trust` cookie (180-day sliding lifetime) stored in
+  `~/.dsh/mobile-trust.json` (0600). Opening `/__dshm/auto` on that phone
+  redirects through the official current-process token exchange, so DSH
+  restarts and port changes no longer require re-pairing.
+- The **Mobile remote** panel gains a "Long-term access" card: auto-login URL,
+  trusted-device list with last-used time, and revoke/revoke-all buttons.
+- New `scripts/trust.mjs` to list and revoke devices from the terminal.
+- Local trust admin endpoint is loopback-only and requires the `x-dshm-local`
+  header for revocations.
+- Pairing page/copy updated; `SameSite=Lax` on the trust cookie so home-screen
+  and cross-app top-level navigations still receive it.
+
 ## 0.3.1
 
 - Security: the loopback-only pairing endpoint now also requires a direct
